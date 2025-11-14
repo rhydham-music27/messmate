@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Order {{ order.order_number }} - MessMate{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="/">Home</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'orders:restaurant_orders' %}">Orders</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Order #{{ order.order_number }}</li>
+  </ol>
+</nav>
+
+<h1 class="h4 mb-3">Order Details</h1>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card p-3 mb-3">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="order-number">Order #{{ order.order_number }}</div>
+          <div class="text-muted small">Placed at {{ order.placed_at|date:"M d, Y h:i A" }}</div>
+        </div>
+        <div>
+          <span class="badge">{{ order.status }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card p-3 mb-3">
+      <h5 class="mb-3">Customer</h5>
+      <div><strong>{{ order.customer.get_full_name|default:order.customer.username }}</strong></div>
+      <div class="text-muted small">Delivery: {{ order.delivery_address }}</div>
+    </div>
+
+    <div class="card p-3">
+      <h5 class="mb-3">Items</h5>
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th class="text-end">Price</th>
+              <th class="text-center">Qty</th>
+              <th class="text-end">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for it in items %}
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  {% if it.menu_item.image %}
+                    <img src="{{ it.menu_item.image.url }}" class="menu-item-image" alt="{{ it.menu_item.name }}">
+                  {% else %}
+                    <img src="https://via.placeholder.com/60?text=Food" class="menu-item-image" alt="{{ it.menu_item.name }}">
+                  {% endif %}
+                  <div>
+                    <strong>{{ it.menu_item.name }}</strong>
+                    {% if it.menu_item.is_vegetarian %}<span class="badge badge-vegetarian">🌱</span>{% endif %}
+                  </div>
+                </div>
+              </td>
+              <td class="text-end">₹{{ it.price_at_purchase|floatformat:2 }}</td>
+              <td class="text-center">{{ it.quantity }}</td>
+              <td class="text-end">₹{{ it.subtotal|floatformat:2 }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card p-3 mb-3">
+      <h5 class="mb-3">Order Summary</h5>
+      <div class="d-flex justify-content-between mb-2"><span>Total</span><strong>₹{{ order.total_amount|floatformat:2 }}</strong></div>
+      <div class="text-muted small">Payment: {% if order.payment_method == 'CASH' %}Cash on Delivery{% else %}Wallet{% endif %}</div>
+    </div>
+
+    <div class="card p-3">
+      <h5 class="mb-3">Update Order Status</h5>
+      <div class="mb-2">Current status: <span class="badge">{{ order.status }}</span></div>
+      {% if can_update_status %}
+        <form method="post" action="{% url 'orders:update_restaurant_order_status' order.id %}" class="status-update-form" onsubmit="return confirm('Are you sure you want to update the order status?');">
+          {% csrf_token %}
+          <div class="mb-2">
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="status" id="st1" value="PREPARING">
+              <label class="form-check-label" for="st1">Mark as Preparing</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="status" id="st2" value="READY">
+              <label class="form-check-label" for="st2">Mark as Ready</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="status" id="st3" value="CANCELLED">
+              <label class="form-check-label" for="st3">Cancel Order</label>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Notes</label>
+            <textarea name="notes" rows="3" class="form-control" placeholder="Internal notes (optional)"></textarea>
+          </div>
+          <button type="submit" class="btn btn-success">Update Status</button>
+        </form>
+      {% else %}
+        <div class="alert alert-info mb-0">Order status cannot be updated (current status: {{ order.status }}).</div>
+      {% endif %}
+      <div class="status-transition-info mt-3">PLACED → PREPARING → READY → (Delivery) → DELIVERED</div>
+      <div class="d-flex gap-2 mt-2">
+        <a href="{% url 'orders:restaurant_orders' %}" class="btn btn-secondary">Back to Orders</a>
+        <button class="btn btn-outline-primary" type="button" onclick="printOrder && printOrder()">Print</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', function(){
+    if (typeof updateOrderStatusBadges === 'function') updateOrderStatusBadges();
+  });
+</script>
+{% endblock %}

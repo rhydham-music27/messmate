@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block title %}Manage Menu - {{ restaurant.name }} - MessMate{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'restaurants:owner_dashboard' %}">Dashboard</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'restaurants:restaurant_detail' restaurant.pk %}">{{ restaurant.name }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Menu Management</li>
+  </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4">Manage Menu for {{ restaurant.name }}</h1>
+  <div class="d-flex gap-2">
+    <a href="{% url 'restaurants:menuitem_create' restaurant.pk %}" class="btn btn-success">Add New Menu Item</a>
+    <a href="{% url 'restaurants:restaurant_detail' restaurant.pk %}" class="btn btn-outline-secondary">Back to Restaurant</a>
+  </div>
+</div>
+
+{% if grouped_items %}
+  {% for category, items in grouped_items.items %}
+    <div class="menu-category-section">
+      <h3 class="h6">{{ category|title }} ({{ items|length }})</h3>
+      <div class="table-responsive">
+        <table class="table table-hover menu-management-table">
+          <thead>
+            <tr>
+              <th>Image</th>
+              <th>Name</th>
+              <th>Description</th>
+              <th>Price</th>
+              <th>Available</th>
+              <th>Veg</th>
+              <th>Prep Time</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in items %}
+            <tr>
+              <td style="width:70px">
+                {% if item.image %}
+                  <img src="{{ item.image.url }}" class="img-fluid" style="width:60px;height:60px;object-fit:cover;border-radius:8px;">
+                {% else %}
+                  <img src="https://via.placeholder.com/60?text=Img" class="img-fluid" style="width:60px;height:60px;object-fit:cover;border-radius:8px;">
+                {% endif %}
+              </td>
+              <td>{{ item.name }}</td>
+              <td class="text-muted">{{ item.description|truncatechars:80 }}</td>
+              <td>{{ item.get_display_price }}</td>
+              <td>{% if item.is_available %}<span class="badge bg-success">Yes</span>{% else %}<span class="badge bg-secondary">No</span>{% endif %}</td>
+              <td>{% if item.is_vegetarian %}🌱{% else %}-{% endif %}</td>
+              <td>{{ item.preparation_time }} mins</td>
+              <td class="d-flex gap-2">
+                <a href="{% url 'restaurants:menuitem_edit' restaurant.pk item.pk %}" class="btn btn-sm btn-warning">Edit</a>
+                <a href="{% url 'restaurants:menuitem_delete' restaurant.pk item.pk %}" class="btn btn-sm btn-danger" onclick="return confirmDelete('menu item');">Delete</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endfor %}
+{% else %}
+  <div class="text-center text-muted p-5 border rounded">Your menu is empty. Add your first menu item to get started!</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Logged Out - MessMate{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-center align-items-center" style="min-height:50vh;">
+  <div class="text-center">
+    <div class="alert alert-success" role="alert">
+      Thank you for using MessMate. You have been successfully logged out.
+    </div>
+    <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
+      <a class="btn btn-primary" href="{% url 'accounts:login' %}">Login Again</a>
+      <a class="btn btn-secondary" href="/">Go to Home</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

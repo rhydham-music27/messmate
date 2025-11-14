@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Register - MessMate{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6 col-lg-5">
+    <div class="card auth-card p-4">
+      <h2 class="mb-3 text-center">Create Your Account</h2>
+      {% if messages %}
+        {% for message in messages %}
+          <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
+        {% endfor %}
+      {% endif %}
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div class="mb-3">{{ form.username.label_tag }}{{ form.username }}{{ form.username.errors }}</div>
+        <div class="mb-3">{{ form.email.label_tag }}{{ form.email }}{{ form.email.errors }}</div>
+        <div class="row g-2">
+          <div class="col">{{ form.first_name.label_tag }}{{ form.first_name }}{{ form.first_name.errors }}</div>
+          <div class="col">{{ form.last_name.label_tag }}{{ form.last_name }}{{ form.last_name.errors }}</div>
+        </div>
+        <div class="mb-3">{{ form.phone_number.label_tag }}{{ form.phone_number }}{{ form.phone_number.errors }}</div>
+        <div class="mb-3">{{ form.role.label_tag }}{{ form.role }}{{ form.role.errors }}<div class="form-text">Select Student or Restaurant Owner.</div></div>
+        <div class="mb-3">{{ form.password1.label_tag }}{{ form.password1 }}{{ form.password1.errors }}</div>
+        <div class="mb-3">{{ form.password2.label_tag }}{{ form.password2 }}{{ form.password2.errors }}</div>
+        <button class="btn btn-primary w-100" type="submit">Sign Up</button>
+      </form>
+      <p class="mt-3 text-center">Already have an account? <a href="{% url 'accounts:login' %}">Login here</a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}

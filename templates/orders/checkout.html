@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Checkout - MessMate{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-4">Checkout</h1>
+<div class="row g-4">
+  <div class="col-md-7">
+    <div class="card p-3">
+      <form method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <h5 class="mb-3">Delivery Information</h5>
+        <div class="mb-3">
+          <label class="form-label">Delivery Address</label>
+          {{ form.delivery_address }}
+          {% if form.delivery_address.errors %}<div class="form-error">{{ form.delivery_address.errors.0 }}</div>{% endif %}
+          <div class="form-text">{{ form.delivery_address.help_text }}</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Phone Number</label>
+          {{ form.phone_number }}
+          {% if form.phone_number.errors %}<div class="form-error">{{ form.phone_number.errors.0 }}</div>{% endif %}
+          <div class="form-text">{{ form.phone_number.help_text }}</div>
+        </div>
+        <h5 class="mt-4">Payment Method</h5>
+        {% if user.is_authenticated and user.wallet %}
+        <div class="wallet-balance-info mb-2">
+          Your Wallet Balance: <strong>₹{{ user.wallet.balance|floatformat:2 }}</strong>
+          <a href="{% url 'payments:add_funds' %}" class="ms-2">Add Funds</a>
+        </div>
+        <div id="wallet-warning" class="wallet-balance-warning mb-2" style="display:none;">Insufficient balance. Please add funds or choose Cash on Delivery.</div>
+        {% endif %}
+        <div class="row g-2">
+          {% for radio in form.payment_method %}
+            <div class="col-12">
+              <label class="payment-method-option d-flex align-items-center p-2">
+                {{ radio.tag }}
+                <span class="payment-icon me-2">{% if radio.choice_value == 'CASH' %}💵{% else %}💳{% endif %}</span>
+                <strong class="me-2">{{ radio.choice_label }}</strong>
+                <span class="text-muted small">{% if radio.choice_value == 'CASH' %}Cash on Delivery{% else %}Pay with Wallet{% endif %}</span>
+              </label>
+            </div>
+          {% endfor %}
+          {% if form.payment_method.errors %}<div class="form-error">{{ form.payment_method.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="mb-3 mt-3">
+          <label class="form-label">Special Instructions</label>
+          {{ form.special_instructions }}
+          {% if form.special_instructions.errors %}<div class="form-error">{{ form.special_instructions.errors.0 }}</div>{% endif %}
+          <div class="form-text">{{ form.special_instructions.help_text }}</div>
+        </div>
+        <div class="d-flex gap-2 mt-3">
+          <a href="{% url 'orders:cart' %}" class="btn btn-secondary">Back to Cart</a>
+          <button type="submit" class="btn btn-success btn-lg" onclick="return validateCheckoutForm();">Place Order</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div class="col-md-5">
+    <div class="card p-3 checkout-summary">
+      <h5 class="mb-3">Order Summary</h5>
+      {% if restaurant %}
+        <div class="mb-2"><strong>{{ restaurant.name }}</strong></div>
+        <div class="text-muted small mb-2">{{ restaurant.address }}</div>
+      {% endif %}
+      <ul class="list-group list-group-flush mb-3">
+        {% for ci in items %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <div>
+              <div><strong>{{ ci.quantity }} x {{ ci.menu_item.name }}</strong></div>
+              <div class="text-muted small">{{ ci.menu_item.get_display_price }}</div>
+            </div>
+            <div>₹{{ ci.get_subtotal|floatformat:2 }}</div>
+          </li>
+        {% endfor %}
+      </ul>
+      <div class="d-flex justify-content-between mb-2">
+        <span>Subtotal</span>
+        <strong>₹{{ subtotal|floatformat:2 }}</strong>
+      </div>
+      <div class="d-flex justify-content-between mb-2">
+        <span>Delivery Fee</span>
+        <span>₹{{ delivery_fee|floatformat:2 }}</span>
+      </div>
+      <div class="d-flex justify-content-between mb-2">
+        <span>Tax</span>
+        <span>₹{{ tax_amount|floatformat:2 }}</span>
+      </div>
+      <hr>
+      <div class="d-flex justify-content-between mb-2">
+        <span>Total</span>
+        <strong>₹{{ total|floatformat:2 }}</strong>
+      </div>
+      <div class="text-muted small">Estimated delivery: ~30-60 mins</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function validateCheckoutForm(){
+  const addr = document.querySelector('textarea[name="delivery_address"]').value.trim();
+  const phone = document.querySelector('input[name="phone_number"]').value.trim();
+  const pm = document.querySelector('input[name="payment_method"]:checked');
+  const phoneDigits = phone.replace(/[^0-9]/g, '');
+  if(!addr){ alert('Please enter delivery address.'); return false; }
+  if(!(phoneDigits.length>=10 && phoneDigits.length<=15)){ alert('Please enter a valid phone number.'); return false; }
+  if(!pm){ alert('Please select a payment method.'); return false; }
+  return true;
+}
+
+document.addEventListener('DOMContentLoaded', function(){
+  const total = parseFloat('{{ total|floatformat:2 }}');
+  const balStr = '{% if user.is_authenticated and user.wallet %}{{ user.wallet.balance|floatformat:2 }}{% else %}0.00{% endif %}';
+  const balance = parseFloat(balStr);
+  const walletWarning = document.getElementById('wallet-warning');
+  const radios = document.querySelectorAll('input[name="payment_method"]');
+  const submitBtn = document.querySelector('button[type="submit"]');
+  function checkWallet(){
+    const selected = document.querySelector('input[name="payment_method"]:checked');
+    if(selected && selected.value === 'WALLET'){
+      const ok = balance >= total;
+      if(walletWarning) walletWarning.style.display = ok ? 'none' : 'block';
+      if(submitBtn) submitBtn.disabled = !ok;
+    }else{
+      if(walletWarning) walletWarning.style.display = 'none';
+      if(submitBtn) submitBtn.disabled = false;
+    }
+  }
+  radios.forEach(r=> r.addEventListener('change', checkWallet));
+  checkWallet();
+});
+</script>
+{% endblock %}

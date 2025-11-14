@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}400 - Bad Request - MessMate{% endblock %}
+{% block content %}
+<div class="error-page py-5">
+  <div>
+    <div class="error-code">400</div>
+    <div class="error-message">Bad Request</div>
+    {% if exception %}<p class="text-muted">{{ exception }}</p>{% endif %}
+    <p class="text-muted">Please check your input and try again.</p>
+    <div class="mt-4 d-flex gap-2 justify-content-center flex-wrap">
+      <a href="{% url 'home' %}" class="btn btn-primary btn-lg">Go to Home</a>
+      <button onclick="history.back()" class="btn btn-secondary">Go Back</button>
+    </div>
+  </div>
+</div>
+{% endblock %}

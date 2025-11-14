@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Shopping Cart - MessMate{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-4">Shopping Cart</h1>
+
+{% if not items %}
+  <div class="empty-cart-message">
+    <p class="mb-3">Your cart is empty.</p>
+    <a href="{% url 'restaurants:restaurant_list' %}" class="btn btn-primary">Browse Restaurants</a>
+  </div>
+{% else %}
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="card p-3">
+        <div class="table-responsive">
+          <table class="table align-middle">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th class="text-end">Price</th>
+                <th class="text-center" style="width:160px;">Quantity</th>
+                <th class="text-end">Subtotal</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for ci in items %}
+              <tr class="cart-item-row" data-item-id="{{ ci.id }}">
+                <td>
+                  <div class="d-flex align-items-center">
+                    {% if ci.menu_item.image %}
+                      <img src="{{ ci.menu_item.image.url }}" class="cart-item-image me-3" alt="{{ ci.menu_item.name }}">
+                    {% else %}
+                      <img src="https://via.placeholder.com/60?text=Food" class="cart-item-image me-3" alt="{{ ci.menu_item.name }}">
+                    {% endif %}
+                    <div>
+                      <div class="d-flex align-items-center gap-2">
+                        <strong>{{ ci.menu_item.name }}</strong>
+                        {% if ci.menu_item.is_vegetarian %}<span class="badge badge-vegetarian">🌱</span>{% endif %}
+                      </div>
+                      <div class="text-muted small">{{ ci.menu_item.description|default:"" }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="text-end">{{ ci.menu_item.get_display_price }}</td>
+                <td class="text-center">
+                  <div class="quantity-controls d-inline-flex">
+                    <button type="button" class="btn btn-outline-secondary btn-sm btn-dec" data-item-id="{{ ci.id }}">-</button>
+                    <input type="number" min="1" max="99" value="{{ ci.quantity }}" class="form-control form-control-sm quantity-input mx-2" data-item-id="{{ ci.id }}">
+                    <button type="button" class="btn btn-outline-secondary btn-sm btn-inc" data-item-id="{{ ci.id }}">+</button>
+                  </div>
+                </td>
+                <td class="text-end" id="item-subtotal-{{ ci.id }}">₹{{ ci.get_subtotal|floatformat:2 }}</td>
+                <td class="text-end">
+                  <a href="{% url 'orders:remove_from_cart' ci.id %}" class="btn btn-sm btn-danger btn-remove" data-item-id="{{ ci.id }}" data-item-name="{{ ci.menu_item.name|escapejs }}">Remove</a>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {% if not cart_valid %}
+        <div class="alert alert-danger mt-3">Cart can only contain items from one restaurant.</div>
+      {% endif %}
+      <div class="mt-3">
+        <a href="{% url 'restaurants:restaurant_list' %}" class="btn btn-outline-secondary">Continue Shopping</a>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card p-3 cart-summary-card">
+        <h5 class="mb-3">Order Summary</h5>
+        <div class="d-flex justify-content-between mb-2">
+          <span>Subtotal</span>
+          <strong id="cart-subtotal">₹{{ subtotal|floatformat:2 }}</strong>
+        </div>
+        <div class="d-flex justify-content-between mb-2">
+          <span>Delivery Fee</span>
+          <span>₹{{ delivery_fee|floatformat:2 }}</span>
+        </div>
+        <div class="d-flex justify-content-between mb-2">
+          <span>Tax</span>
+          <span>₹{{ tax_amount|floatformat:2 }}</span>
+        </div>
+        <hr>
+        <div class="d-flex justify-content-between mb-3">
+          <span>Total</span>
+          <strong id="cart-total">₹{{ total|floatformat:2 }}</strong>
+        </div>
+        <a href="{% url 'orders:checkout' %}" class="btn btn-primary btn-lg w-100 {% if not cart_valid %}disabled{% endif %}">Proceed to Checkout</a>
+      </div>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function updateCartQuantity(itemId, newQuantity){
+  try{
+    const res = await fetch(`/orders/update/${itemId}/`, {
+      method: 'POST',
+      headers: Object.assign({}, window.csrfHeaders ? window.csrfHeaders() : {}, {}),
+      body: new URLSearchParams({quantity: newQuantity})
+    });
+    const data = await res.json();
+    if(!res.ok || !data.ok){ throw new Error('Failed'); }
+    document.getElementById(`item-subtotal-${itemId}`).innerText = `₹${parseFloat(data.subtotal).toFixed(2)}`;
+    document.getElementById('cart-total').innerText = `₹${parseFloat(data.total).toFixed(2)}`;
+    document.getElementById('cart-subtotal').innerText = `₹${parseFloat(data.total).toFixed(2)}`;
+  }catch(e){ alert('Unable to update quantity.'); }
+}
+function incrementQuantity(itemId){
+  const row = document.querySelector(`[data-item-id="${itemId}"]`);
+  const input = row.querySelector('.quantity-input');
+  input.value = Math.min(99, parseInt(input.value||1)+1);
+  updateCartQuantity(itemId, input.value);
+  return false;
+}
+function decrementQuantity(itemId){
+  const row = document.querySelector(`[data-item-id="${itemId}"]`);
+  const input = row.querySelector('.quantity-input');
+  input.value = Math.max(1, parseInt(input.value||1)-1);
+  updateCartQuantity(itemId, input.value);
+  return false;
+}
+function confirmRemoveItem(itemId, itemName){
+  return confirm(`Remove ${itemName} from cart?`);
+}
+// Wire up buttons and inputs without inline JS
+document.addEventListener('DOMContentLoaded', function(){
+  document.querySelectorAll('.btn-inc').forEach(btn=>{
+    btn.addEventListener('click', function(){
+      const id = this.dataset.itemId;
+      const row = document.querySelector(`[data-item-id="${id}"]`);
+      const input = row.querySelector('.quantity-input');
+      input.value = Math.min(99, parseInt(input.value||1)+1);
+      updateCartQuantity(id, input.value);
+    });
+  });
+  document.querySelectorAll('.btn-dec').forEach(btn=>{
+    btn.addEventListener('click', function(){
+      const id = this.dataset.itemId;
+      const row = document.querySelector(`[data-item-id="${id}"]`);
+      const input = row.querySelector('.quantity-input');
+      input.value = Math.max(1, parseInt(input.value||1)-1);
+      updateCartQuantity(id, input.value);
+    });
+  });
+  document.querySelectorAll('.quantity-input').forEach(inp=>{
+    inp.addEventListener('change', function(){
+      const id = this.dataset.itemId;
+      let v = parseInt(this.value||1);
+      if(isNaN(v) || v<1) v = 1; if(v>99) v=99;
+      this.value = v;
+      updateCartQuantity(id, v);
+    });
+  });
+  document.querySelectorAll('.btn-remove').forEach(link=>{
+    link.addEventListener('click', function(e){
+      const name = this.dataset.itemName || 'this item';
+      if(!confirmRemoveItem(this.dataset.itemId, name)){
+        e.preventDefault();
+      }
+    });
+  });
+});
+</script>
+{% endblock %}

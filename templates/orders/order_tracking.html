@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Track Order {{ order.order_number }} - MessMate{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="/">Home</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'orders:order_history' %}">My Orders</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Track Order</li>
+  </ol>
+</nav>
+
+<h1 class="h4 mb-3">Track Your Order</h1>
+
+<div class="current-status-card">
+  <div class="current-status-icon">🚚</div>
+  <div class="current-status-text">Current status: <span class="badge">{{ order.status }}</span></div>
+  {% if estimated_delivery_time %}
+    <div class="estimated-time">Estimated delivery by {{ estimated_delivery_time|date:"M d, Y h:i A" }}</div>
+  {% endif %}
+</div>
+
+<div class="order-status-timeline">
+  <div class="timeline-step {% if order.status in 'PLACED PREPARING READY OUT_FOR_DELIVERY DELIVERED' %}completed{% endif %} {% if order.status == 'PLACED' %}active{% endif %}">
+    <div class="timeline-step-icon">🧾</div>
+    <div class="timeline-step-label">Placed</div>
+  </div>
+  <div class="timeline-step {% if order.status in 'PREPARING READY OUT_FOR_DELIVERY DELIVERED' %}completed{% endif %} {% if order.status == 'PREPARING' %}active{% endif %}">
+    <div class="timeline-step-icon">👨🏻‍🍳</div>
+    <div class="timeline-step-label">Preparing</div>
+  </div>
+  <div class="timeline-step {% if order.status in 'READY OUT_FOR_DELIVERY DELIVERED' %}completed{% endif %} {% if order.status == 'READY' %}active{% endif %}">
+    <div class="timeline-step-icon">📦</div>
+    <div class="timeline-step-label">Ready</div>
+  </div>
+  <div class="timeline-step {% if order.status in 'OUT_FOR_DELIVERY DELIVERED' %}completed{% endif %} {% if order.status == 'OUT_FOR_DELIVERY' %}active{% endif %}">
+    <div class="timeline-step-icon">🚚</div>
+    <div class="timeline-step-label">Out for Delivery</div>
+  </div>
+  <div class="timeline-step {% if order.status == 'DELIVERED' %}completed active{% endif %}">
+    <div class="timeline-step-icon">✅</div>
+    <div class="timeline-step-label">Delivered</div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card p-3 mb-3">
+      <h5 class="mb-3">Restaurant</h5>
+      <div><a href="{% url 'restaurants:restaurant_detail' order.restaurant.pk %}"><strong>{{ order.restaurant.name }}</strong></a></div>
+      <div class="text-muted small">{{ order.restaurant.address }}</div>
+    </div>
+
+    <div class="card p-3 mb-3">
+      <h5 class="mb-3">Delivery</h5>
+      <div class="mb-1"><strong>Address:</strong> {{ order.delivery_address }}</div>
+      {% if order.status in 'OUT_FOR_DELIVERY DELIVERED' and order.delivery_personnel %}
+      <div class="mb-1"><strong>Delivery By:</strong> {{ order.delivery_personnel.get_full_name|default:order.delivery_personnel.username }}</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card p-3">
+      <h5 class="mb-3">Order Summary</h5>
+      <div class="d-flex justify-content-between mb-2"><span>Items</span><span>{{ order.get_items_count }}</span></div>
+      <div class="d-flex justify-content-between mb-2"><span>Total</span><strong>₹{{ order.total_amount|floatformat:2 }}</strong></div>
+      <div class="mt-2 d-flex gap-2">
+        <a href="{% url 'orders:order_detail' order.pk %}" class="btn btn-primary">View Full Order Details</a>
+        <a href="{% url 'orders:order_history' %}" class="btn btn-secondary">Back to Order History</a>
+      </div>
+      {% if order.status == 'DELIVERED' %}
+        <button class="btn btn-outline-success mt-2" disabled title="Coming soon">Leave a Review</button>
+      {% endif %}
+      {% if order.status != 'DELIVERED' and order.status != 'CANCELLED' %}
+        <div class="text-muted small mt-2">This page will auto-refresh every 30 seconds.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', function(){
+    if (typeof updateOrderStatusBadges === 'function') updateOrderStatusBadges();
+    if (typeof setupOrderTracking === 'function') setupOrderTracking();
+    if (typeof animateTimeline === 'function') animateTimeline();
+  });
+</script>
+{% endblock %}

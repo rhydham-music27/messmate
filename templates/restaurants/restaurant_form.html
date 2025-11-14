@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block title %}{% if form.instance.pk %}Edit{% else %}Add{% endif %} Restaurant - MessMate{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'restaurants:owner_dashboard' %}">Dashboard</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{% if form.instance.pk %}Edit Restaurant{% else %}Add New Restaurant{% endif %}</li>
+  </ol>
+</nav>
+
+<h1 class="h4 mb-3">{% if form.instance.pk %}Edit Restaurant{% else %}Add New Restaurant{% endif %}</h1>
+
+{% if form.errors %}
+  <div class="alert alert-danger">Please fix the errors below.</div>
+{% endif %}
+
+<form method="post" enctype="multipart/form-data" onsubmit="return validateRestaurantForm();">
+  {% csrf_token %}
+  <div class="mb-3">
+    <label class="form-label">Name</label>
+    {{ form.name }}
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Description</label>
+    {{ form.description }}
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Address</label>
+    {{ form.address }}
+  </div>
+  <div class="row g-3">
+    <div class="col-md-6">
+      <label class="form-label">Phone Number</label>
+      {{ form.phone_number }}
+    </div>
+    <div class="col-md-6">
+      <label class="form-label">Email</label>
+      {{ form.email }}
+    </div>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Image</label>
+    <div class="image-upload-preview mb-2" id="restaurant-image-preview">
+      {% if form.instance.pk and form.instance.image %}
+        <img src="{{ form.instance.image.url }}" alt="Preview" style="max-width:100%; max-height:100%; object-fit:cover;" />
+      {% else %}
+        <span class="text-muted">No image selected</span>
+      {% endif %}
+    </div>
+    {{ form.image }}
+  </div>
+  <div class="row g-3">
+    <div class="col-md-6">
+      <label class="form-label">Opening Time</label>
+      {{ form.opening_time }}
+    </div>
+    <div class="col-md-6">
+      <label class="form-label">Closing Time</label>
+      {{ form.closing_time }}
+    </div>
+  </div>
+  {% if form.instance.pk %}
+  <div class="form-check form-switch mt-3">
+    {{ form.is_active }}
+    <label class="form-check-label" for="id_is_active">Active</label>
+  </div>
+  {% endif %}
+
+  <div class="mt-4 d-flex gap-2">
+    <button class="btn btn-primary" type="submit">{% if form.instance.pk %}Update{% else %}Create{% endif %} Restaurant</button>
+    <a href="{% url 'restaurants:owner_dashboard' %}" class="btn btn-secondary">Cancel</a>
+  </div>
+</form>
+{% endblock %}
+{% block extra_js %}
+<script>
+  document.getElementById('id_image')?.addEventListener('change', function(){
+    previewRestaurantImage(this, document.getElementById('restaurant-image-preview'));
+  });
+</script>
+{% endblock %}

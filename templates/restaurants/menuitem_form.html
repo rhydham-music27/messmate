@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}{% if form.instance.pk %}Edit{% else %}Add{% endif %} Menu Item - MessMate{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'restaurants:owner_dashboard' %}">Dashboard</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'restaurants:restaurant_detail' restaurant.pk %}">{{ restaurant.name }}</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'restaurants:menu_management' restaurant.pk %}">Menu Management</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{% if form.instance.pk %}Edit Menu Item{% else %}Add New Menu Item{% endif %}</li>
+  </ol>
+</nav>
+
+<h1 class="h4 mb-3">{% if form.instance.pk %}Edit Menu Item{% else %}Add New Menu Item{% endif %} <small class="text-muted">for {{ restaurant.name }}</small></h1>
+
+{% if form.errors %}
+  <div class="alert alert-danger">Please fix the errors below.</div>
+{% endif %}
+
+<form method="post" enctype="multipart/form-data" onsubmit="return validateMenuItemForm();">
+  {% csrf_token %}
+  <div class="mb-3">
+    <label class="form-label">Name</label>
+    {{ form.name }}
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Description</label>
+    {{ form.description }}
+  </div>
+  <div class="row g-3">
+    <div class="col-md-6">
+      <label class="form-label">Category</label>
+      {{ form.category }}
+    </div>
+    <div class="col-md-6">
+      <label class="form-label">Price (₹)</label>
+      {{ form.price }}
+    </div>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Image</label>
+    <div class="image-upload-preview mb-2" id="menuitem-image-preview">
+      {% if form.instance.pk and form.instance.image %}
+        <img src="{{ form.instance.image.url }}" alt="Preview" style="max-width:100%; max-height:100%; object-fit:cover;" />
+      {% else %}
+        <span class="text-muted">No image selected</span>
+      {% endif %}
+    </div>
+    {{ form.image }}
+  </div>
+  <div class="row g-3">
+    <div class="col-md-4 form-check form-switch">
+      {{ form.is_available }}
+      <label class="form-check-label" for="id_is_available">Available</label>
+    </div>
+    <div class="col-md-4 form-check form-switch">
+      {{ form.is_vegetarian }}
+      <label class="form-check-label" for="id_is_vegetarian">Vegetarian</label>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Preparation Time (mins)</label>
+      {{ form.preparation_time }}
+    </div>
+  </div>
+
+  <div class="mt-4 d-flex gap-2">
+    <button class="btn btn-success" type="submit">{% if form.instance.pk %}Update{% else %}Add{% endif %} Menu Item</button>
+    <a href="{% url 'restaurants:menu_management' restaurant.pk %}" class="btn btn-secondary">Cancel</a>
+  </div>
+</form>
+{% endblock %}
+{% block extra_js %}
+<script>
+  document.getElementById('id_image')?.addEventListener('change', function(){
+    previewMenuItemImage(this, document.getElementById('menuitem-image-preview'));
+  });
+</script>
+{% endblock %}

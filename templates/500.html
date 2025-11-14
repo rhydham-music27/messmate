@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}500 - Server Error - MessMate{% endblock %}
+{% block content %}
+<div class="error-page py-5">
+  <div>
+    <div class="error-code">500</div>
+    <div class="error-message">Oops! Something went wrong on our end.</div>
+    <p class="text-muted">We're sorry for the inconvenience. Please try again in a few minutes.</p>
+    <div class="mt-4 d-flex gap-2 justify-content-center flex-wrap">
+      <a href="/" class="btn btn-primary btn-lg">Go to Home</a>
+      <button onclick="location.reload()" class="btn btn-secondary">Try Again</button>
+    </div>
+  </div>
+</div>
+{% endblock %}

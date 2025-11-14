@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Reviews for {{ restaurant.name }} - MessMate{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="/">Home</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'restaurants:restaurant_list' %}">Restaurants</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'restaurants:restaurant_detail' restaurant.pk %}">{{ restaurant.name }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Reviews</li>
+  </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">Customer Reviews</h1>
+  <a href="{% url 'restaurants:restaurant_detail' restaurant.pk %}" class="btn btn-outline-secondary btn-sm">Back to Restaurant</a>
+</div>
+
+<div class="card p-3 mb-3">
+  <div class="d-flex align-items-center gap-3">
+    <h2 class="h5 mb-0">{{ restaurant.name }}</h2>
+    <div class="rating-stars" data-rating="{{ restaurant.average_rating|floatformat:0 }}"></div>
+    <div class="rating-count">{{ restaurant.average_rating|floatformat:1 }} / 5 • {{ restaurant.total_reviews }} reviews</div>
+  </div>
+  <div class="rating-distribution mt-3">
+    {# Optional: simple distribution bars if counts available in future #}
+  </div>
+</div>
+
+{% if reviews %}
+  {% for review in reviews %}
+    <div class="review-card">
+      <div class="review-header">
+        <div>
+          <div class="review-author">{{ review.customer.get_full_name|default:review.customer.username }}</div>
+          <div class="review-date">{{ review.created_at|date:'M d, Y' }}</div>
+        </div>
+        <div class="review-rating rating-stars" data-rating="{{ review.rating }}"></div>
+      </div>
+      <div class="review-comment">{{ review.comment }}</div>
+      {% if review.owner_response %}
+        <div class="owner-response">
+          <div class="owner-response-label">Response from {{ restaurant.name }}</div>
+          <div class="owner-response-text">{{ review.owner_response }}</div>
+          <div class="review-date mt-1">{{ review.responded_at|date:'M d, Y' }}</div>
+        </div>
+      {% else %}
+        {% if user.is_authenticated and user == restaurant.owner %}
+          <a href="{% url 'reviews:add_owner_response' review.id %}" class="btn btn-primary btn-sm mt-2">Respond</a>
+        {% endif %}
+      {% endif %}
+      {% if user.is_authenticated and user == review.customer and review.can_edit %}
+        <div class="mt-2 d-flex gap-2">
+          <a href="{% url 'reviews:edit_review' review.pk %}" class="btn btn-outline-success btn-sm">Edit</a>
+          <a href="{% url 'reviews:delete_review' review.pk %}" class="btn btn-outline-danger btn-sm" onclick="return confirmReviewDelete();">Delete</a>
+        </div>
+      {% endif %}
+    </div>
+  {% endfor %}
+
+  {% if is_paginated %}
+    <nav>
+      <ul class="pagination">
+        {% if page_obj.has_previous %}
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>
+        {% else %}
+          <li class="page-item disabled"><span class="page-link">Previous</span></li>
+        {% endif %}
+        {% for num in paginator.page_range %}
+          {% if page_obj.number == num %}
+            <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+          {% else %}
+            <li class="page-item"><a class="page-link" href="?page={{ num }}">{{ num }}</a></li>
+          {% endif %}
+        {% endfor %}
+        {% if page_obj.has_next %}
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>
+        {% else %}
+          <li class="page-item disabled"><span class="page-link">Next</span></li>
+        {% endif %}
+      </ul>
+    </nav>
+  {% endif %}
+{% else %}
+  <div class="text-muted">No reviews yet. Be the first to review {{ restaurant.name }}!</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', function(){
+    if(window.updateStarDisplays) window.updateStarDisplays();
+    if(window.setupOwnerResponseForm) window.setupOwnerResponseForm();
+    if(window.animateRatingBars) setTimeout(()=>window.animateRatingBars(), 200);
+  });
+</script>
+{% endblock %}

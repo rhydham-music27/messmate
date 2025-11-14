@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Order Confirmed - MessMate{% endblock %}
+
+{% block content %}
+<div class="confirmation-success">
+  <div class="confirmation-icon">✓</div>
+  <h1 class="h3 mt-2">Order Placed Successfully!</h1>
+  <div class="order-number-display mt-2">Order #{{ order.order_number }}</div>
+  <p class="text-muted">Thank you for your order. We'll start preparing it soon.</p>
+</div>
+
+<div class="card p-3 mb-4">
+  <h5 class="mb-3">Order Details</h5>
+  <div class="row g-3">
+    <div class="col-md-6">
+      <div><strong>Restaurant:</strong> <a href="{% url 'restaurants:restaurant_detail' order.restaurant.pk %}">{{ order.restaurant.name }}</a></div>
+      <div class="text-muted small">{{ order.restaurant.address }}</div>
+      <div><strong>Placed at:</strong> {{ order.placed_at|date:"M d, Y h:i A" }}</div>
+    </div>
+    <div class="col-md-6">
+      <div><strong>Delivery Address:</strong> {{ order.delivery_address }}</div>
+      <div><strong>Payment:</strong> {% if order.payment_method == 'CASH' %}💵 CASH{% else %}💳 WALLET{% endif %}</div>
+      <div><strong>Status:</strong> <span class="badge badge-placed">PLACED</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="card p-3">
+  <h5 class="mb-3">Order Items</h5>
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th class="text-end">Price</th>
+          <th class="text-center">Qty</th>
+          <th class="text-end">Subtotal</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for it in order.items.all %}
+        <tr>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <strong>{{ it.menu_item.name }}</strong>
+              {% if it.menu_item.is_vegetarian %}<span class="badge badge-vegetarian">🌱</span>{% endif %}
+            </div>
+          </td>
+          <td class="text-end">₹{{ it.price_at_purchase|floatformat:2 }}</td>
+          <td class="text-center">{{ it.quantity }}</td>
+          <td class="text-end">₹{{ it.subtotal|floatformat:2 }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="d-flex justify-content-end">
+    <div style="min-width:300px;">
+      <div class="d-flex justify-content-between"><span>Subtotal</span><span>₹{{ items_total|floatformat:2 }}</span></div>
+      <div class="d-flex justify-content-between"><span>Delivery Fee</span><span>₹{{ order.delivery_fee|floatformat:2 }}</span></div>
+      <div class="d-flex justify-content-between"><span>Tax</span><span>₹{{ order.tax_amount|floatformat:2 }}</span></div>
+      <div class="d-flex justify-content-between border-top mt-2 pt-2"><strong>Total</strong><strong>₹{{ order.total_amount|floatformat:2 }}</strong></div>
+    </div>
+  </div>
+</div>
+
+<div class="d-flex gap-2 mt-4">
+  <a href="{% url 'orders:order_detail' order.pk %}" class="btn btn-primary">View Order Details</a>
+  <a href="{% url 'orders:order_history' %}" class="btn btn-secondary">Order History</a>
+  <a href="{% url 'restaurants:restaurant_list' %}" class="btn btn-outline-primary">Browse More Restaurants</a>
+</div>
+{% endblock %}

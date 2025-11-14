@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Edit Profile - MessMate{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8 col-xl-7">
+    <div class="card p-4">
+      <h3 class="mb-3">Edit Your Profile</h3>
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div class="row g-3">
+          <div class="col-md-6">{{ form.first_name.label_tag }}{{ form.first_name }}</div>
+          <div class="col-md-6">{{ form.last_name.label_tag }}{{ form.last_name }}</div>
+        </div>
+        <div class="row g-3 mt-1">
+          <div class="col-md-6">{{ form.email.label_tag }}{{ form.email }}</div>
+          <div class="col-md-6">{{ form.phone_number.label_tag }}{{ form.phone_number }}</div>
+        </div>
+        <div class="mt-3">{{ form.address.label_tag }}{{ form.address }}</div>
+        <div class="mt-3">
+          <label class="form-label">Profile Picture</label>
+          <div class="d-flex align-items-center gap-3">
+            <div class="image-preview">
+              {% if user.profile_picture %}
+                <img id="profilePreview" src="{{ user.profile_picture.url }}" class="profile-picture profile-picture-large" alt="Profile Picture">
+              {% else %}
+                <img id="profilePreview" src="{% static 'images/default-avatar.png' %}" onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name={{ user.get_full_name|urlencode }}&background=0D6EFD&color=fff&size=256'" class="profile-picture profile-picture-large" alt="Default Avatar">
+              {% endif %}
+            </div>
+            {{ form.profile_picture }}
+          </div>
+          <div class="form-text">Allowed formats: JPEG/PNG. Max size: 5MB.</div>
+        </div>
+        <div class="mt-4 d-flex gap-2">
+          <button class="btn btn-success" type="submit">Save Changes</button>
+          <a class="btn btn-secondary" href="{% url 'accounts:profile' %}">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', function(){
+    const input = document.getElementById('id_profile_picture');
+    if(input){
+      input.addEventListener('change', function(){
+        if(!this.files || !this.files[0]) return;
+        const file = this.files[0];
+        const valid = ['image/jpeg','image/png'];
+        if(file.size > 5*1024*1024 || !valid.includes(file.type)){
+          alert('Invalid image. Use JPEG/PNG under 5MB.');
+          this.value = '';
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = function(e){
+          const img = document.getElementById('profilePreview');
+          if(img) img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+  });
+</script>
+{% endblock %}

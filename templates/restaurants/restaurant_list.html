@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Browse Restaurants - MessMate{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Browse Restaurants</h1>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <form method="get" class="row g-3" id="restaurant-search-form">
+      <div class="col-md-6">
+        {{ search_form.search_query }}
+      </div>
+      <div class="col-md-3 d-flex align-items-center">
+        <div class="form-check">
+          {{ search_form.is_open_now }}
+          <label class="form-check-label" for="id_is_open_now">Open Now</label>
+        </div>
+      </div>
+      <div class="col-md-2">
+        {{ search_form.min_rating }}
+      </div>
+      <div class="col-md-1 d-grid">
+        <button class="btn btn-primary" type="submit">Search</button>
+      </div>
+      <div class="col-12">
+        <a href="?" class="text-decoration-none" onclick="handleSearchForm(true); return false;">Clear filters</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="row g-4">
+  {% for restaurant in restaurants %}
+    <div class="col-12 col-sm-6 col-md-4">
+      <div class="card restaurant-card h-100">
+        {% if restaurant.image %}
+          <img src="{{ restaurant.image.url }}" class="card-img-top" alt="{{ restaurant.name }}">
+        {% else %}
+          <img src="https://via.placeholder.com/800x400?text=Restaurant" class="card-img-top" alt="{{ restaurant.name }}">
+        {% endif %}
+        <div class="card-body restaurant-card-body">
+          <h5 class="card-title mb-1">{{ restaurant.name }}</h5>
+          <div class="d-flex align-items-center mb-2">
+            <span class="rating-stars me-2" data-rating="{{ restaurant.average_rating|default:0 }}"></span>
+            <span class="rating-count">({{ restaurant.total_reviews }})</span>
+          </div>
+          <p class="card-text text-muted">{{ restaurant.description|truncatechars:100 }}</p>
+          <div class="mb-2">
+            {% if restaurant.is_open %}
+              <span class="badge badge-open">Open Now</span>
+            {% else %}
+              <span class="badge badge-closed">Closed</span>
+            {% endif %}
+          </div>
+          <div class="small text-muted mb-3">{{ restaurant.address|truncatechars:60 }}</div>
+          <a href="{% url 'restaurants:restaurant_detail' restaurant.pk %}" class="btn btn-outline-primary">View Menu</a>
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12 text-muted">No restaurants found. Try adjusting your filters.</div>
+  {% endfor %}
+</div>
+
+{% if is_paginated %}
+<nav class="mt-4" aria-label="Restaurant pagination">
+  <ul class="pagination justify-content-center">
+    {% if page_obj.has_previous %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>
+    {% else %}
+      <li class="page-item disabled"><span class="page-link">Previous</span></li>
+    {% endif %}
+
+    {% for p in paginator.page_range %}
+      {% if p == page_obj.number %}
+        <li class="page-item active"><span class="page-link">{{ p }}</span></li>
+      {% else %}
+        <li class="page-item"><a class="page-link" href="?page={{ p }}">{{ p }}</a></li>
+      {% endif %}
+    {% endfor %}
+
+    {% if page_obj.has_next %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>
+    {% else %}
+      <li class="page-item disabled"><span class="page-link">Next</span></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+
+{% if user.is_authenticated and user.is_restaurant_owner %}
+  <a href="{% url 'restaurants:owner_dashboard' %}" class="btn btn-success position-fixed" style="right:20px; bottom:20px;">My Dashboard</a>
+{% endif %}
+{% endblock %}

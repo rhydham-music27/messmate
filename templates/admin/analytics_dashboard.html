@@ -1,0 +1,95 @@
+{% extends 'admin/base_site.html' %}
+{% load static %}
+{% block title %}Analytics Dashboard{% endblock %}
+{% block content %}
+<div class="module">
+  <h1>MessMate Analytics Dashboard</h1>
+  <p class="text-muted">Showing data as of {{ now|date:"F d, Y" }}</p>
+
+  <div class="dashboard-grid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem;">
+    <div class="dashboard-module" style="background:#fff; padding:1rem; border:1px solid #e5e5e5; border-radius:6px;">
+      <h3>Users</h3>
+      <p><strong>Total:</strong> {{ user_stats.total_users|default:0 }}</p>
+      <ul>
+        <li>STUDENT: {{ user_stats.users_by_role.STUDENT|default:0 }}</li>
+        <li>RESTAURANT_OWNER: {{ user_stats.users_by_role.RESTAURANT_OWNER|default:0 }}</li>
+        <li>DELIVERY_PERSONNEL: {{ user_stats.users_by_role.DELIVERY_PERSONNEL|default:0 }}</li>
+        <li>ADMIN: {{ user_stats.users_by_role.ADMIN|default:0 }}</li>
+      </ul>
+      <p>New this month: {{ user_stats.new_users_this_month|default:0 }}</p>
+      <p>Active (30d): {{ user_stats.active_users|default:0 }}</p>
+    </div>
+
+    <div class="dashboard-module" style="background:#fff; padding:1rem; border:1px solid #e5e5e5; border-radius:6px;">
+      <h3>Restaurants</h3>
+      <p><strong>Total:</strong> {{ restaurant_stats.total_restaurants|default:0 }}</p>
+      <p>Active: {{ restaurant_stats.active_restaurants|default:0 }}</p>
+      <div>
+        <strong>Top Rated</strong>
+        <table class="table" style="width:100%">
+          <thead><tr><th>Name</th><th>Avg Rating</th><th>Reviews</th></tr></thead>
+          <tbody>
+          {% for r in restaurant_stats.top_rated_restaurants %}
+            <tr><td>{{ r.name }}</td><td>{{ r.avg_rating|default:0|floatformat:1 }}</td><td>{{ r.total_reviews }}</td></tr>
+          {% empty %}
+            <tr><td colspan="3">No data</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="dashboard-module" style="background:#fff; padding:1rem; border:1px solid #e5e5e5; border-radius:6px;">
+      <h3>Orders</h3>
+      <p><strong>Total:</strong> {{ order_stats.total_orders|default:0 }}</p>
+      <ul>
+        <li>PLACED: {{ order_stats.orders_by_status.PLACED|default:0 }}</li>
+        <li>PREPARING: {{ order_stats.orders_by_status.PREPARING|default:0 }}</li>
+        <li>READY: {{ order_stats.orders_by_status.READY|default:0 }}</li>
+        <li>OUT_FOR_DELIVERY: {{ order_stats.orders_by_status.OUT_FOR_DELIVERY|default:0 }}</li>
+        <li>DELIVERED: {{ order_stats.orders_by_status.DELIVERED|default:0 }}</li>
+        <li>CANCELLED: {{ order_stats.orders_by_status.CANCELLED|default:0 }}</li>
+      </ul>
+      <p>Today: {{ order_stats.orders_today|default:0 }}</p>
+      <p>This month: {{ order_stats.orders_this_month|default:0 }}</p>
+      <p>Total revenue: ₹{{ order_stats.total_revenue|default:0|floatformat:2 }}</p>
+      <p>AOV: ₹{{ order_stats.average_order_value|default:0|floatformat:2 }}</p>
+    </div>
+
+    <div class="dashboard-module" style="background:#fff; padding:1rem; border:1px solid #e5e5e5; border-radius:6px;">
+      <h3>Payments</h3>
+      <p><strong>Total:</strong> {{ payment_stats.total_transactions|default:0 }}</p>
+      <p>Wallet top-ups: ₹{{ payment_stats.wallet_topups_total|default:0|floatformat:2 }}</p>
+      <p>Order payments: ₹{{ payment_stats.order_payments_total|default:0|floatformat:2 }}</p>
+      <p>Pending: {{ payment_stats.pending_payments|default:0 }}</p>
+    </div>
+
+    <div class="dashboard-module" style="background:#fff; padding:1rem; border:1px solid #e5e5e5; border-radius:6px;">
+      <h3>Reviews</h3>
+      <p><strong>Total:</strong> {{ review_stats.total_reviews|default:0 }}</p>
+      <p>Average rating: {{ review_stats.average_rating|default:0|floatformat:1 }}</p>
+      <p>This month: {{ review_stats.reviews_this_month|default:0 }}</p>
+      <p>Restaurants with reviews: {{ review_stats.restaurants_with_reviews|default:0 }}</p>
+    </div>
+
+    <div class="dashboard-module" style="grid-column: 1 / -1; background:#fff; padding:1rem; border:1px solid #e5e5e5; border-radius:6px;">
+      <h3>Popular Menu Items</h3>
+      <table class="table" style="width:100%">
+        <thead><tr><th>Item</th><th>Restaurant</th><th>Orders</th></tr></thead>
+        <tbody>
+        {% for it in popular_items %}
+          <tr><td>{{ it.menu_item__name }}</td><td>{{ it.menu_item__restaurant__name }}</td><td>{{ it.order_count }}</td></tr>
+        {% empty %}
+          <tr><td colspan="3">No data</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="mt-3">
+    <a href="" class="button default">Refresh Data</a>
+    <a href="{% url 'admin:index' %}" class="button">Back to Admin</a>
+  </div>
+</div>
+{% endblock %}

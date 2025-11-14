@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Payment History - MessMate{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="/">Home</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'payments:wallet' %}">My Wallet</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Payment History</li>
+  </ol>
+</nav>
+
+<h1 class="h4 mb-3">Payment History</h1>
+
+<div class="row g-3 mb-3">
+  <div class="col-12">
+    <div class="card p-3">
+      <form method="get" class="row g-2">
+        <div class="col-md-3">{{ filter_form.payment_type.label_tag }}{{ filter_form.payment_type }}</div>
+        <div class="col-md-3">{{ filter_form.status.label_tag }}{{ filter_form.status }}</div>
+        <div class="col-md-2">{{ filter_form.date_from.label_tag }}{{ filter_form.date_from }}</div>
+        <div class="col-md-2">{{ filter_form.date_to.label_tag }}{{ filter_form.date_to }}</div>
+        <div class="col-md-2 d-flex align-items-end gap-2">
+          <button class="btn btn-primary w-100" type="submit">Apply Filters</button>
+          <a class="btn btn-outline-secondary" href="{% url 'payments:payment_history' %}">Clear</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-4">
+    <div class="card p-3 dashboard-stat-card">
+      <div class="dashboard-stat-label">Total Transactions</div>
+      <div class="dashboard-stat-number">{{ total_transactions }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card p-3 dashboard-stat-card">
+      <div class="dashboard-stat-label">Total Added</div>
+      <div class="dashboard-stat-number">₹{{ total_amount_in|floatformat:2 }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card p-3 dashboard-stat-card">
+      <div class="dashboard-stat-label">Total Spent</div>
+      <div class="dashboard-stat-number">₹{{ total_amount_out|floatformat:2 }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="card p-3">
+  {% if payments %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th>Transaction</th>
+          <th>Date</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th class="text-end">Amount</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in payments %}
+        <tr>
+          <td>{{ p.transaction_id }}</td>
+          <td>{{ p.created_at|date:"M d, Y h:i A" }}</td>
+          <td>{% if p.payment_type == 'WALLET_TOPUP' %}💰 Wallet Top-up{% elif p.payment_type == 'ORDER_PAYMENT' %}🛒 Order Payment{% else %}↩️ Refund{% endif %}</td>
+          <td>
+            {% if p.payment_type == 'ORDER_PAYMENT' and p.order %}Order #{{ p.order.order_number }}{% else %}Funds Added{% endif %}
+          </td>
+          <td class="text-end">
+            {% if p.payment_type == 'ORDER_PAYMENT' %}
+              <span class="transaction-amount-negative">-₹{{ p.amount|floatformat:2 }}</span>
+            {% else %}
+              <span class="transaction-amount-positive">+₹{{ p.amount|floatformat:2 }}</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge {% if p.status == 'COMPLETED' %}badge-completed{% elif p.status == 'PENDING' %}badge-pending{% elif p.status == 'REFUNDED' %}badge-refunded{% else %}badge-failed{% endif %}">{{ p.status }}</span>
+          </td>
+          <td class="text-end">
+            {% if p.order %}<a href="{% url 'orders:order_detail' p.order.pk %}" class="btn btn-sm btn-outline-secondary">View Order</a>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div>
+    {% if is_paginated %}
+      <nav>
+        <ul class="pagination">
+          {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">Previous</a></li>
+          {% endif %}
+          {% for num in paginator.page_range %}
+            <li class="page-item {% if num == page_obj.number %}active{% endif %}">
+              <a class="page-link" href="?page={{ num }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">{{ num }}</a>
+            </li>
+          {% endfor %}
+          {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">Next</a></li>
+          {% endif %}
+        </ul>
+      </nav>
+    {% endif %}
+  </div>
+  {% else %}
+    <div class="text-muted">No transactions found.</div>
+    <a href="{% url 'payments:add_funds' %}" class="btn btn-success mt-2">Add Funds</a>
+  {% endif %}
+</div>
+{% endblock %}

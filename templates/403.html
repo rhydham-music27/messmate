@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}403 - Access Denied - MessMate{% endblock %}
+{% block content %}
+<div class="error-page py-5">
+  <div>
+    <div class="error-code">403</div>
+    <div class="error-message">Access Denied</div>
+    {% if exception %}<p class="text-muted">{{ exception }}</p>{% endif %}
+    {% if user.is_authenticated %}
+      <p class="text-muted">You are logged in as: {{ user.get_role_display|default:user.username }}</p>
+    {% endif %}
+    <div class="mt-4 d-flex gap-2 justify-content-center flex-wrap">
+      <a href="{% url 'home' %}" class="btn btn-primary btn-lg">Go to Home</a>
+      {% if not user.is_authenticated %}
+        <a href="{% url 'accounts:login' %}" class="btn btn-success">Login</a>
+      {% endif %}
+      <button onclick="history.back()" class="btn btn-secondary">Go Back</button>
+    </div>
+  </div>
+</div>
+{% endblock %}

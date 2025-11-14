@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% block title %}My Dashboard - MessMate{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Restaurant Owner Dashboard</h1>
+<p class="text-muted">Welcome, {{ user.get_full_name|default:user.username }}</p>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card dashboard-stat-card">
+      <div class="dashboard-stat-number">{{ total_restaurants }}</div>
+      <div class="dashboard-stat-label">Total Restaurants</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card dashboard-stat-card">
+      <div class="dashboard-stat-number">{{ total_menu_items }}</div>
+      <div class="dashboard-stat-label">Total Menu Items</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card dashboard-stat-card">
+      <div class="dashboard-stat-number">{{ average_rating|floatformat:1 }}</div>
+      <div class="dashboard-stat-label">Average Rating</div>
+    </div>
+  </div>
+</div>
+
+<div class="mb-3 d-flex gap-2">
+  <a href="{% url 'restaurants:restaurant_create' %}" class="btn btn-success btn-lg">Add New Restaurant</a>
+  <a href="{% url 'orders:restaurant_orders' %}" class="btn btn-primary btn-lg me-2">View Orders</a>
+  
+</div>
+
+<h2 class="h5">My Restaurants</h2>
+{% if restaurants %}
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th>Image</th>
+          <th>Name</th>
+          <th>Status</th>
+          <th>Rating</th>
+          <th>Menu Items</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in restaurants %}
+        <tr>
+          <td style="width:80px">
+            {% if r.image %}
+              <img src="{{ r.image.url }}" class="img-fluid" style="height:50px; width:80px; object-fit:cover;">
+            {% else %}
+              <img src="https://via.placeholder.com/80x50?text=Img" class="img-fluid" style="height:50px; width:80px; object-fit:cover;">
+            {% endif %}
+          </td>
+          <td><a href="{% url 'restaurants:restaurant_detail' r.pk %}">{{ r.name }}</a></td>
+          <td>
+            {% if r.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-secondary">Inactive</span>{% endif %}
+          </td>
+          <td><span class="rating-stars" data-rating="{{ r.average_rating|default:0 }}"></span></td>
+          <td>{{ r.menu_items.count }}</td>
+          <td class="d-flex gap-2">
+            <a href="{% url 'restaurants:restaurant_detail' r.pk %}" class="btn btn-sm btn-outline-primary">View</a>
+            <a href="{% url 'restaurants:restaurant_edit' r.pk %}" class="btn btn-sm btn-warning">Edit</a>
+            <a href="{% url 'restaurants:menu_management' r.pk %}" class="btn btn-sm btn-info">Manage Menu</a>
+            <a href="{% url 'restaurants:restaurant_delete' r.pk %}" class="btn btn-sm btn-danger" onclick="return confirmDelete('restaurant');">Delete</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="text-muted">You haven't added any restaurants yet. Click "Add New Restaurant" to get started.</div>
+{% endif %}
+
+<div class="mt-4">
+  <h3 class="h6">Quick Links</h3>
+  <ul class="list-unstyled">
+    <li><a href="{% url 'orders:restaurant_orders' %}" class="text-decoration-none">📦 View Restaurant Orders</a></li>
+    <li><a href="#" class="text-decoration-none">Analytics & Reports (coming soon)</a></li>
+  </ul>
+</div>
+{% endblock %}

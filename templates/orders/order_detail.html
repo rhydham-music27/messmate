@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Order {{ order.order_number }} - MessMate{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="/">Home</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'orders:order_history' %}">Order History</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Order #{{ order.order_number }}</li>
+  </ol>
+</nav>
+
+<h1 class="h4 mb-3">Order Details</h1>
+
+<div class="card p-3 mb-3">
+  <div class="d-flex justify-content-between align-items-start">
+    <div>
+      <div class="order-number">Order #{{ order.order_number }}</div>
+      <div class="text-muted small">Placed at {{ order.placed_at|date:"M d, Y h:i A" }}</div>
+    </div>
+    <div>
+      <span class="badge {% if order.status == 'PLACED' %}badge-placed{% elif order.status == 'PREPARING' %}badge-preparing{% elif order.status == 'READY' %}badge-ready{% elif order.status == 'OUT_FOR_DELIVERY' %}badge-out-for-delivery{% elif order.status == 'DELIVERED' %}badge-delivered{% else %}badge-cancelled{% endif %}">{{ order.status }}</span>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card p-3 mb-3">
+      <h5 class="mb-3">Restaurant</h5>
+      <div><a href="{% url 'restaurants:restaurant_detail' order.restaurant.pk %}"><strong>{{ order.restaurant.name }}</strong></a></div>
+      <div class="text-muted small">{{ order.restaurant.address }}</div>
+    </div>
+
+    <div class="card p-3 mb-3">
+      <h5 class="mb-3">Delivery Information</h5>
+      <div><strong>Address:</strong> {{ order.delivery_address }}</div>
+      <div><strong>Payment:</strong> {% if order.payment_method == 'CASH' %}💵 CASH{% else %}💳 WALLET{% endif %}</div>
+      {% if order.payments.first %}
+        {% with payment=order.payments.first %}
+          <div class="text-muted small">Transaction: {{ payment.transaction_id }}</div>
+          <div class="text-muted small">Status: <span class="badge {% if payment.status == 'COMPLETED' %}badge-completed{% elif payment.status == 'PENDING' %}badge-pending{% elif payment.status == 'REFUNDED' %}badge-refunded{% else %}badge-failed{% endif %}">{{ payment.status }}</span></div>
+        {% endwith %}
+      {% endif %}
+      {% if order.special_instructions %}
+      <div class="mt-2"><strong>Instructions:</strong> {{ order.special_instructions }}</div>
+      {% endif %}
+    </div>
+
+    <div class="card p-3">
+      <h5 class="mb-3">Items</h5>
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th class="text-end">Price</th>
+              <th class="text-center">Qty</th>
+              <th class="text-end">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for it in items %}
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  {% if it.menu_item.image %}
+                    <img src="{{ it.menu_item.image.url }}" class="menu-item-image" alt="{{ it.menu_item.name }}">
+                  {% else %}
+                    <img src="https://via.placeholder.com/60?text=Food" class="menu-item-image" alt="{{ it.menu_item.name }}">
+                  {% endif %}
+                  <div>
+                    <strong>{{ it.menu_item.name }}</strong>
+                    {% if it.menu_item.is_vegetarian %}<span class="badge badge-vegetarian">🌱</span>{% endif %}
+                  </div>
+                </div>
+              </td>
+              <td class="text-end">₹{{ it.price_at_purchase|floatformat:2 }}</td>
+              <td class="text-center">{{ it.quantity }}</td>
+              <td class="text-end">₹{{ it.subtotal|floatformat:2 }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card p-3">
+      <h5 class="mb-3">Order Summary</h5>
+      <div class="d-flex justify-content-between mb-2"><span>Subtotal</span><span>₹{{ order.items.all|map:'subtotal'|sum|default_if_none:order.total_amount|floatformat:2 }}</span></div>
+      <div class="d-flex justify-content-between mb-2"><span>Delivery Fee</span><span>₹{{ order.delivery_fee|floatformat:2 }}</span></div>
+      <div class="d-flex justify-content-between mb-2"><span>Tax</span><span>₹{{ order.tax_amount|floatformat:2 }}</span></div>
+      {% if order.discount_amount and order.discount_amount > 0 %}
+      <div class="d-flex justify-content-between mb-2"><span>Discount</span><span>-₹{{ order.discount_amount|floatformat:2 }}</span></div>
+      {% endif %}
+      <div class="d-flex justify-content-between border-top mt-2 pt-2"><strong>Total</strong><strong>₹{{ order.total_amount|floatformat:2 }}</strong></div>
+      <div class="mt-3 d-flex gap-2">
+        <a href="{% url 'orders:order_history' %}" class="btn btn-secondary">Back to Order History</a>
+        {% if order.status != 'DELIVERED' and order.status != 'CANCELLED' %}
+          <a href="{% url 'orders:order_tracking' order.pk %}" class="btn btn-info">📍 Track Order</a>
+        {% endif %}
+        {% if order.status == 'DELIVERED' %}
+          {% if not order.review %}
+            <a href="{% url 'reviews:submit_review' order.id %}" class="btn btn-success">⭐ Leave a Review</a>
+          {% else %}
+            <a href="{% url 'reviews:edit_review' order.review.id %}" class="btn btn-outline-success">✏️ Edit Review</a>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

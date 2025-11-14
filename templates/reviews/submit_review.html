@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{% if form.instance.pk %}Edit{% else %}Submit{% endif %} Review - MessMate{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="/">Home</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'orders:order_history' %}">Order History</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'orders:order_detail' order.pk %}">Order #{{ order.order_number }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{% if form.instance.pk %}Edit{% else %}Submit{% endif %} Review</li>
+  </ol>
+</nav>
+
+<h1 class="h4 mb-3">{% if form.instance.pk %}Edit Your Review{% else %}Write a Review{% endif %}</h1>
+
+<div class="row g-3">
+  <div class="col-md-8">
+    <div class="card p-3 mb-3">
+      {% if form.errors %}
+        <div class="alert alert-danger">Please fix the errors below.</div>
+      {% endif %}
+      <form method="post" data-is-edit="{% if form.instance.pk %}true{% else %}false{% endif %}" onsubmit="return validateReviewForm();">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label">{{ form.fields.rating.label }}</label>
+          <div class="star-rating-input" data-input-name="rating">
+            <input type="radio" name="rating" id="r5" value="5" {% if form.data.rating == '5' or form.instance.rating == 5 %}checked{% endif %}><label for="r5">★</label>
+            <input type="radio" name="rating" id="r4" value="4" {% if form.data.rating == '4' or form.instance.rating == 4 %}checked{% endif %}><label for="r4">★</label>
+            <input type="radio" name="rating" id="r3" value="3" {% if form.data.rating == '3' or form.instance.rating == 3 %}checked{% endif %}><label for="r3">★</label>
+            <input type="radio" name="rating" id="r2" value="2" {% if form.data.rating == '2' or form.instance.rating == 2 %}checked{% endif %}><label for="r2">★</label>
+            <input type="radio" name="rating" id="r1" value="1" {% if form.data.rating == '1' or form.instance.rating == 1 %}checked{% endif %}><label for="r1">★</label>
+          </div>
+          <div class="form-text">Rate your experience from 1 to 5 stars</div>
+          {% if form.errors.rating %}<div class="form-error">{{ form.errors.rating|striptags }}</div>{% endif %}
+          <div class="small mt-1" id="rating-selected"></div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">{{ form.fields.comment.label }}</label>
+          {{ form.comment }}
+          <div class="form-text">Tell us about your experience (minimum 10 characters)</div>
+          {% if form.errors.comment %}<div class="form-error">{{ form.errors.comment|striptags }}</div>{% endif %}
+          <div class="character-counter" data-max="1000">0/1000 characters</div>
+        </div>
+
+        <div class="review-guidelines mb-3">
+          <strong>Review Guidelines</strong>
+          <ul class="mt-2">
+            <li>Be honest and fair</li>
+            <li>Focus on your experience</li>
+            <li>Be respectful</li>
+            <li>Minimum 10 characters</li>
+          </ul>
+        </div>
+
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-success btn-lg">{% if form.instance.pk %}Update Review{% else %}Submit Review{% endif %}</button>
+          <a href="{% url 'orders:order_detail' order.pk %}" class="btn btn-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card p-3">
+      <div class="mb-2"><a href="{% url 'restaurants:restaurant_detail' restaurant.pk %}"><strong>{{ restaurant.name }}</strong></a></div>
+      <div class="text-muted small">Order #{{ order.order_number }} • {{ order.placed_at|date:'M d, Y' }}</div>
+      <div class="text-muted small mt-1">{{ order.items.count }} items • Total ₹{{ order.total_amount|floatformat:2 }}</div>
+      <div class="mt-2">Share your experience with {{ restaurant.name }}.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', function(){
+    if(window.setupStarRating) window.setupStarRating();
+    if(window.setupCharacterCounter) window.setupCharacterCounter();
+  });
+</script>
+{% endblock %}

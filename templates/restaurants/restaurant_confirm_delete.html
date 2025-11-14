@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Delete Restaurant - MessMate{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'restaurants:owner_dashboard' %}">Dashboard</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Delete Restaurant</li>
+  </ol>
+</nav>
+
+<h1 class="h4">Delete Restaurant</h1>
+<div class="alert alert-danger my-3"><strong>Warning:</strong> This action cannot be undone. All menu items associated with this restaurant will also be deleted.</div>
+<p>Are you sure you want to delete "{{ restaurant.name }}"?</p>
+
+<form method="post" onsubmit="return confirmDelete('restaurant');">
+  {% csrf_token %}
+  <button class="btn btn-danger" type="submit">Yes, Delete Restaurant</button>
+  <a href="{% url 'restaurants:owner_dashboard' %}" class="btn btn-secondary">Cancel</a>
+</form>
+{% endblock %}
